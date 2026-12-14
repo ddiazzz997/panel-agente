@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agente IG · Panel</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agente IG">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
+<style>
+  :root {
+    --fondo: #0b0d12; --capa: #12151c; --capa2: #181c25; --borde: #232836; --borde2: #2e3445;
+    --texto: #f4f5f7; --suave: #9198a8; --tenue: #636a7a;
+    --naranja: #ff6a2b; --rosa: #e0335f; --caliente: #ff8a55; --verde: #34d17e; --rojo: #ff5d5d; --azul: #6aa8ff;
+    --grad: linear-gradient(135deg, #ff6a2b 0%, #e0335f 100%);
+    --radio: 18px; --nav: 64px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--fondo); }
+  body { margin: 0; background: var(--fondo); color: var(--texto); min-height: 100vh;
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+         -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; }
+  .app { max-width: 1080px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(var(--nav) + 28px + env(safe-area-inset-bottom)); }
+
+  /* Encabezado */
+  .cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .marca { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo { width: 36px; height: 36px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; flex: none; }
+  .logo svg { width: 20px; height: 20px; }
+  .marca b { display: block; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .marca span { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .estado { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px;
+            background: var(--capa); border: 1px solid var(--borde); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 0 rgba(52,209,126,.6); animation: latido 2s infinite; }
+  .punto.off { background: var(--rojo); animation: none; }
+  .punto.gris { background: var(--tenue); animation: none; }
+  @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(52,209,126,.55); } 70% { box-shadow: 0 0 0 7px rgba(52,209,126,0); } 100% { box-shadow: 0 0 0 0 rgba(52,209,126,0); } }
+
+  /* Navegación: abajo en celular, arriba en computador */
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: space-around;
+         padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(11,13,18,.86);
+         backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px); border-top: 1px solid var(--borde); }
+  .nav button { flex: 1; max-width: 120px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px;
+                padding: 6px 0; font-size: 11px; font-weight: 600; color: var(--tenue); cursor: pointer; border-radius: 12px; }
+  .nav button svg { width: 23px; height: 23px; }
+  .nav button[aria-selected="true"] { color: var(--texto); }
+  .nav button[aria-selected="true"] svg { color: var(--naranja); }
+  @media (min-width: 860px) {
+    .app { padding-bottom: 48px; }
+    .nav { position: static; background: var(--capa); border: 1px solid var(--borde); border-radius: 999px; padding: 4px;
+           width: max-content; margin: 0 0 22px; gap: 2px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .nav button { flex-direction: row; gap: 7px; font-size: 14px; padding: 8px 18px; max-width: none; border-radius: 999px; color: var(--suave); }
+    .nav button svg { width: 17px; height: 17px; }
+    .nav button[aria-selected="true"] { background: var(--capa2); box-shadow: inset 0 0 0 1px var(--borde2); }
+  }
+
+  /* Secciones */
+  .vista { display: none; animation: entrar .28s ease both; }
+  .vista.activa { display: block; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .vista, .punto { animation: none; } }
+  .titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 26px 2px 10px; }
+  .titulo h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  .titulo small { color: var(--suave); font-size: 12.5px; }
+  .enlace { border: 0; background: none; color: var(--caliente); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; }
+  .rejilla { display: grid; gap: 12px; }
+  @media (min-width: 860px) { .dos { grid-template-columns: 1.15fr 1fr; align-items: start; } }
+
+  /* Tarjeta héroe */
+  .heroe { position: relative; overflow: hidden; border-radius: 24px; padding: 20px 20px 18px; background: var(--grad); color: #fff; }
+  .heroe::after { content: ""; position: absolute; right: -60px; top: -70px; width: 220px; height: 220px; border-radius: 50%;
+                  background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 70%); pointer-events: none; }
+  .heroe .dia { font-size: 13px; font-weight: 600; opacity: .9; }
+  .heroe .grande { font-size: 52px; line-height: 1; font-weight: 750; letter-spacing: -0.035em; margin: 10px 0 4px; }
+  .heroe .grande small { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; margin-left: 4px; }
+  .heroe .nota { font-size: 13.5px; opacity: .9; }
+  .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; position: relative; z-index: 1; }
+  .mini div { background: rgba(255,255,255,.16); border-radius: 14px; padding: 10px 11px; }
+  .mini b { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .mini span { font-size: 11.5px; opacity: .9; }
+
+  /* Indicadores */
+  .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (min-width: 860px) { .kpis.cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .kpi { background: var(--capa); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px 14px 13px; min-width: 0; }
+  .kpi .icono { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--capa2); margin-bottom: 10px; }
+  .kpi .icono svg { width: 17px; height: 17px; }
+  .kpi b { display: block; font-size: 27px; line-height: 1.1; font-weight: 720; letter-spacing: -0.025em; }
+  .kpi .eti { display: block; font-size: 13px; color: var(--texto); font-weight: 560; margin-top: 3px; }
+  .kpi .sub { display: block; font-size: 12px; color: var(--suave); margin-top: 1px; }
+
+  .tarjeta { background: var(--capa); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; min-width: 0; }
+  .vacio { text-align: center; padding: 22px 10px; color: var(--suave); font-size: 13.5px; }
+  .vacio .burbuja { width: 46px; height: 46px; margin: 0 auto 10px; border-radius: 15px; display: grid; place-items: center; background: var(--capa2); border: 1px solid var(--borde); }
+  .vacio .burbuja svg { width: 22px; height: 22px; color: var(--suave); }
+  .vacio b { display: block; color: var(--texto); font-size: 14.5px; font-weight: 620; margin-bottom: 3px; }
+
+  /* Gráfica de seguidores */
+  .grafica svg { width: 100%; height: auto; max-height: 240px; display: block; overflow: visible; }
+  .grafica .ejes text { fill: var(--tenue); font-size: 10px; }
+
+  /* Embudo */
+  .resumen { font-size: 15px; line-height: 1.5; color: var(--suave); margin: 2px 2px 14px; }
+  .resumen b { color: var(--texto); font-weight: 650; }
+  .paso { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+  .paso .nombre { font-size: 14px; font-weight: 560; }
+  .paso .n { font-size: 15px; font-weight: 720; text-align: right; }
+  .paso .pista { grid-column: 1 / -1; height: 30px; border-radius: 10px; background: var(--capa2); display: flex; justify-content: center; overflow: hidden; }
+  .paso .pista i { display: block; height: 100%; border-radius: 10px; background: var(--grad); min-width: 4px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .paso.cero .pista i { display: none; }
+  .paso.cero .nombre, .paso.cero .n { color: var(--tenue); }
+  .flecha { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--suave); padding: 6px 0 6px 2px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+          background: var(--capa2); border: 1px solid var(--borde); color: var(--suave); white-space: nowrap; }
+  .chip.verde { color: var(--verde); border-color: rgba(52,209,126,.35); background: rgba(52,209,126,.08); }
+  .chip.naranja { color: var(--caliente); border-color: rgba(255,138,85,.35); background: rgba(255,138,85,.08); }
+  .chip.rojo { color: var(--rojo); border-color: rgba(255,93,93,.4); background: rgba(255,93,93,.08); }
+
+  .apilada { display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 2px; margin: 4px 0 14px; }
+  .apilada i { display: block; height: 100%; }
+  .leyenda { display: grid; gap: 9px; }
+  .leyenda div { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+  .leyenda .c { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .leyenda .t { flex: 1; min-width: 0; }
+  .leyenda b { font-weight: 700; }
+
+  /* Listas de personas */
+  .lista { display: flex; flex-direction: column; }
+  .fila { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--borde); min-width: 0; }
+  .fila:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .fila:first-child { padding-top: 2px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+            background: var(--capa2); border: 1px solid var(--borde2); color: var(--suave); text-transform: uppercase; }
+  .avatar.fuego { background: var(--grad); color: #fff; border: 0; }
+  .cuerpo { flex: 1; min-width: 0; }
+  .cuerpo .quien { font-weight: 640; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cuerpo .det { font-size: 12.5px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .derecha { text-align: right; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .puntaje { font-size: 15px; font-weight: 750; color: var(--caliente); display: inline-flex; align-items: center; gap: 3px; }
+  .puntaje svg { width: 14px; height: 14px; }
+  .hace { font-size: 12px; color: var(--tenue); white-space: nowrap; }
+  .buscar { width: 100%; padding: 12px 14px 12px 40px; border-radius: 14px; border: 1px solid var(--borde); background: var(--capa) no-repeat 13px center / 17px;
+            color: var(--texto); font-size: 15px; outline: none; margin-bottom: 10px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23636a7a' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); }
+  .buscar:focus { border-color: var(--borde2); }
+
+  .evento { display: grid; grid-template-columns: 54px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+  .evento:last-child { border-bottom: 0; }
+  .evento .hora { color: var(--tenue); font-size: 12.5px; padding-top: 2px; white-space: nowrap; }
+  .evento .txt { color: var(--suave); font-size: 13.5px; word-break: break-word; margin-top: 2px; }
+
+  /* Costos */
+  .barra { height: 8px; background: var(--capa2); border-radius: 99px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--grad); border-radius: 99px; min-width: 3px; }
+  .tarea { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 9px 0; font-size: 14px; }
+  .tarea .barra { grid-column: 1 / -1; height: 6px; }
+  .tarea span:last-of-type { color: var(--suave); }
+  .reporte { font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; }
+
+  /* Entrada con clave */
+  .clave { max-width: 380px; margin: 14vh auto 0; text-align: center; padding: 0 8px; }
+  .clave .logo { width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 18px; }
+  .clave .logo svg { width: 34px; height: 34px; }
+  .clave h1 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .clave p { color: var(--suave); margin: 0 0 22px; font-size: 14.5px; }
+  .clave input { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--borde); background: var(--capa); color: var(--texto); font-size: 16px; outline: none; }
+  .clave input:focus { border-color: var(--naranja); }
+  .clave button { margin-top: 10px; width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--grad); color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .error-msg { color: var(--rojo); margin-top: 12px; font-size: 14px; }
+  .cargando { text-align: center; color: var(--suave); margin-top: 30vh; }
+  .pie { text-align: center; color: var(--tenue); font-size: 12px; margin-top: 26px; }
+  .pie button { border: 0; background: none; color: var(--tenue); text-decoration: underline; cursor: pointer; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app" class="app"><div class="cargando">Cargando…</div></div>
+
+<!-- Íconos (se reutilizan con <use>) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-inicio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-embudo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></symbol>
+    <symbol id="i-personas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+    <symbol id="i-costos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.4 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.1-1.6M12 6v1.7M12 16.5V18"/></symbol>
+    <symbol id="i-fuego" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 2c.4 3.2-1.4 5-3 6.7C8 10.3 6.5 12 6.5 14.6A5.5 5.5 0 0 0 12 20a5.5 5.5 0 0 0 5.5-5.4c0-2.2-1-3.7-2-4.8-.2 1.3-.8 2.3-1.8 2.9.4-3.5-.3-7.8-1.2-10.7z"/></symbol>
+    <symbol id="i-seguidor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
+    <symbol id="i-regalo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.2C6 4.8 7 8 12 8zm0 0s1.5-4.5 4-3.8c2 .6 1 3.8-4 3.8z"/></symbol>
+    <symbol id="i-llamada" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 7.1 7.1l1.4-2.3L21 15.5V19a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-venta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+    <symbol id="i-grafica" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-reloj" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-rayo" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V13M9 18V9M14 18v-6M19 18V5"/></symbol>
+  </defs>
+</svg>
+
+<script>
+  const URL_DATOS = "https://jbvnfejrueixqbkthpdb.supabase.co/functions/v1/panel-datos";
+  const app = document.getElementById("app");
+  const VISTAS = [["inicio", "Inicio"], ["embudo", "Embudo"], ["personas", "Personas"], ["costos", "Costos"]];
+
+  // La clave viaja en el "#" del enlace (nunca llega a ningún servidor) y se recuerda en este dispositivo.
+  function leerClave() {
+    const m = location.hash.match(/k=([a-f0-9]+)/i);
+    if (m) { try { localStorage.setItem("panelClave", m[1]); } catch (_) {} history.replaceState(null, "", location.pathname); return m[1]; }
+    try { return localStorage.getItem("panelClave") || ""; } catch (_) { return ""; }
+  }
+  let clave = leerClave();
+  let datos = null, ultimaCarga = 0, fallo = false, busqueda = "";
+  let vista = (() => { try { return localStorage.getItem("panelVista") || "inicio"; } catch (_) { return "inicio"; } })();
+
+  // ─── Utilidades ───
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ic = (id, extra = "") => `<svg ${extra}><use href="#i-${id}"/></svg>`;
+  const num = (n) => (n === null || n === undefined ? "—" : Number(n).toLocaleString("es-CO"));
+  const signo = (n) => (n === null || n === undefined ? "—" : (n > 0 ? "+" : "") + num(n));
+  const usd = (n) => {
+    if (n === null || n === undefined) return "—";
+    const v = Number(n);
+    if (v === 0) return "$0";
+    if (Math.abs(v) < 1) return "$" + v.toFixed(v < 0.01 ? 4 : 3).replace(/0+$/, "");
+    return "$" + v.toLocaleString("es-CO", { maximumFractionDigits: v < 100 ? 2 : 0 });
+  };
+  const hora = (iso) => new Date(iso).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+  const hace = (iso) => {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 60) return "ahora"; if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+    if (s < 86400) return `hace ${Math.round(s / 3600)} h`; return `hace ${Math.round(s / 86400)} d`;
+  };
+  const iniciales = (u) => String(u || "?").replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?";
+  const paso = (d, nombre) => (d.embudoMes ?? []).find((p) => p.paso.toLowerCase().startsWith(nombre))?.n ?? 0;
+  const vacio = (icono, titulo, texto) => `<div class="vacio"><div class="burbuja">${ic(icono)}</div><b>${titulo}</b>${texto}</div>`;
+  const NOMBRE_TAREA = {
+    clasificar_comentario: "Entender comentarios", responder_pregunta: "Responder preguntas", leer_video: "Leer el video",
+    escribir_dm1: "Escribir el primer DM", escribir_entrega: "Escribir la entrega", escribir_pide_seguir: "Pedir que te sigan",
+    escribir_publica_dm: "Respuesta pública", escribir_publica_recordatorio: "Recordatorio público",
+  };
+  const nombreTarea = (t) => NOMBRE_TAREA[t] ?? (t.charAt(0).toUpperCase() + t.slice(1).replaceAll("_", " "));
+  const COLORES_ESTADO = ["#ff6a2b", "#e0335f", "#ffb36b", "#6aa8ff", "#34d17e", "#a78bfa", "#636a7a"];
+
+  // ─── Entrada ───
+  function pedirClave(error) {
+    app.innerHTML = `<div class="clave">
+      <div class="logo">${ic("rayo")}</div>
+      <h1>Panel del agente</h1>
+      <p>Escribe la clave del panel. Te la doy por el chat o por Telegram con /panel.</p>
+      <input id="k" placeholder="clave del panel" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="b">Entrar</button>
+      ${error ? `<div class="error-msg">${esc(error)}</div>` : ""}</div>`;
+    const entrar = () => {
+      clave = document.getElementById("k").value.trim();
+      if (!clave) return;
+      try { localStorage.setItem("panelClave", clave); } catch (_) {}
+      app.innerHTML = `<div class="cargando">Cargando…</div>`;
+      cargar();
+    };
+    document.getElementById("b").onclick = entrar;
+    document.getElementById("k").onkeydown = (e) => { if (e.key === "Enter") entrar(); };
+  }
+
+  // ─── Esqueleto (se arma una sola vez; luego solo se rellenan las partes) ───
+  function armar() {
+    app.innerHTML = `
+      <header class="cabeza">
+        <div class="marca"><div class="logo">${ic("rayo")}</div><div><b>Agente de Instagram</b><span>@danieldiaz.ia</span></div></div>
+        <span class="estado" id="estado"></span>
+      </header>
+      <nav class="nav" role="tablist">${VISTAS.map(([id, t]) => `
+        <button role="tab" data-v="${id}" aria-selected="${id === vista}">${ic(id)}<span>${t}</span></button>`).join("")}</nav>
+      <section class="vista" id="v-inicio"></section>
+      <section class="vista" id="v-embudo"></section>
+      <section class="vista" id="v-personas">
+        <div id="p-calientes"></div>
+        <div class="titulo"><h2>Todas las personas</h2><small id="p-total"></small></div>
+        <input class="buscar" id="buscar" placeholder="Buscar por usuario o nombre" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="tarjeta"><div class="lista" id="p-lista"></div></div>
+        <div id="p-actividad"></div>
+      </section>
+      <section class="vista" id="v-costos"></section>
+      <div class="pie"><span id="pie"></span> · <button id="salir">cambiar clave</button></div>`;
+    app.querySelectorAll(".nav button").forEach((b) => (b.onclick = () => irA(b.dataset.v)));
+    document.getElementById("buscar").oninput = (e) => { busqueda = e.target.value.trim().toLowerCase(); pintarPersonas(datos); };
+    document.getElementById("salir").onclick = () => { try { localStorage.removeItem("panelClave"); } catch (_) {} clave = ""; datos = null; pedirClave(); };
+    app.addEventListener("click", (e) => { const v = e.target.closest("[data-ir]"); if (v) irA(v.dataset.ir); });
+    irA(vista, true);
+  }
+
+  function irA(v, sinScroll) {
+    if (!VISTAS.some(([id]) => id === v)) v = "inicio";
+    vista = v;
+    try { localStorage.setItem("panelVista", v); } catch (_) {}
+    app.querySelectorAll(".nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === v)));
+    app.querySelectorAll(".vista").forEach((s) => s.classList.toggle("activa", s.id === "v-" + v));
+    if (!sinScroll) window.scrollTo({ top: 0 });
+  }
+
+  // ─── Pintar ───
+  function pintar(d) {
+    if (!document.getElementById("estado")) armar();
+    const on = d.agente?.encendido;
+    document.getElementById("estado").innerHTML = fallo
+      ? `<span class="punto gris"></span>Sin conexión`
+      : `<span class="punto ${on ? "" : "off"}"></span>${on ? "En vivo" : "Pausado"}`;
+    pintarInicio(d); pintarEmbudo(d); pintarPersonas(d); pintarCostos(d); pintarPie();
+  }
+
+  function pintarPie() {
+    const el = document.getElementById("pie");
+    if (el && ultimaCarga) el.textContent = `Se actualiza solo · ${hace(new Date(ultimaCarga).toISOString())}`;
+  }
+
+  function pintarInicio(d) {
+    const c = d.crecimiento ?? {};
+    const hoyTxt = new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+    const tieneNuevos = c.nuevosHoy !== null && c.nuevosHoy !== undefined;
+    const recursosMes = paso(d, "recibieron el recurso");
+    const agendadas = paso(d, "llamadas agendadas"), realizadas = paso(d, "llamadas realizadas");
+    const calientes = d.calientes ?? [];
+
+    document.getElementById("v-inicio").innerHTML = `
+      <div class="heroe">
+        <div class="dia">Hoy · ${esc(hoyTxt)}</div>
+        ${tieneNuevos
+          ? `<div class="grande">${signo(c.nuevosHoy)}<small>seguidores nuevos</small></div>
+             <div class="nota">Ya tienes ${num(c.seguidores)} seguidores</div>`
+          : `<div class="grande">${num(c.seguidores)}<small>seguidores</small></div>
+             <div class="nota">Los seguidores nuevos de cada día se ven desde mañana</div>`}
+        <div class="mini">
+          <div><b>${num(d.hoy?.comentarios)}</b><span>comentarios</span></div>
+          <div><b>${num(d.hoy?.dms)}</b><span>DMs enviados</span></div>
+          <div><b>${num(d.hoy?.recursos)}</b><span>recursos</span></div>
+        </div>
+      </div>
+
+      <div class="titulo"><h2>Este mes</h2><small>desde el día 1</small></div>
+      <div class="kpis cuatro">
+        <div class="kpi"><div class="icono" style="color:var(--verde)">${ic("seguidor")}</div>
+          <b>${c.nuevosMes === null || c.nuevosMes === undefined ? num(paso(d, "te siguieron")) : signo(c.nuevosMes)}</b>
+          <span class="eti">${c.nuevosMes === null || c.nuevosMes === undefined ? "Te siguieron por el agente" : "Seguidores nuevos"}</span>
+          <span class="sub">${num(c.seguidores)} en total</span></div>
+        <div class="kpi"><div class="icono" style="color:var(--naranja)">${ic("regalo")}</div>
+          <b>${num(recursosMes)}</b><span class="eti">Recursos entregados</span><span class="sub">${num(d.hoy?.recursos)} hoy</span></div>
+        <div class="kpi"><div class="icono" style="color:var(--azul)">${ic("llamada")}</div>
+          <b>${num(agendadas)}</b><span class="eti">Llamadas agendadas</span><span class="sub">${num(realizadas)} realizadas</span></div>
+        <div class="kpi"><div class="icono" style="color:var(--rosa)">${ic("venta")}</div>
+          <b>${num(d.ventas?.mes ?? 0)}</b><span class="eti">Ventas</span><span class="sub">${usd(d.ventas?.ingresosMes ?? 0)} USD</span></div>
+      </div>
+
+      <div class="rejilla dos">
+        <div>
+          <div class="titulo"><h2>Prospectos calientes</h2>${calientes.length > 5 ? `<button class="enlace" data-ir="personas">Ver los ${calientes.length}</button>` : ""}</div>
+          <div class="tarjeta">${calientes.length ? `<div class="lista">${calientes.slice(0, 5).map(filaCaliente).join("")}</div>`
+            : vacio("fuego", "Aún no hay prospectos calientes", "Aparecen aquí cuando alguien comenta varias veces, abre el recurso o pregunta por mentoría.")}</div>
+        </div>
+        <div>
+          <div class="titulo"><h2>Seguidores por día</h2><small>últimos 14 días</small></div>
+          <div class="tarjeta grafica">${graficaSeguidores(c.porDia ?? [])}</div>
+        </div>
+      </div>
+
+      ${d.reporte ? `<div class="titulo"><h2>Último reporte semanal</h2><small>semana del ${esc(d.reporte.semana)}</small></div>
+        <div class="tarjeta reporte">${esc(d.reporte.resumen ?? "")}</div>` : ""}`;
+  }
+
+  function filaCaliente(p) {
+    return `<div class="fila"><div class="avatar fuego">${esc(iniciales(p.usuario))}</div>
+      <div class="cuerpo"><div class="quien">@${esc(p.usuario)}</div><div class="det">${esc((p.razones ?? []).join(" · ") || p.nombre || "")}</div></div>
+      <div class="derecha"><span class="puntaje">${ic("fuego")}${num(p.puntaje)}</span></div></div>`;
+  }
+
+  function graficaSeguidores(serie) {
+    const pts = serie.filter((p) => p.nuevos !== null && p.nuevos !== undefined);
+    if (pts.length < 1) return vacio("grafica", "La gráfica empieza mañana", "Cada día guardo cuántos seguidores tienes y aquí verás cuántos llegaron cada día.");
+    const W = 360, H = 170, top = 20, base = 146;
+    const maxPos = Math.max(0, ...pts.map((p) => p.nuevos)), maxNeg = Math.max(0, ...pts.map((p) => -p.nuevos));
+    const n = pts.length, ancho = W / n, barra = Math.min(26, ancho * 0.62);
+    const rango = Math.max(1, maxPos + maxNeg);
+    const cero = top + (base - top - (maxNeg ? 14 : 0)) * (maxPos / rango || 0);
+    const escala = (base - top - (maxNeg ? 14 : 0)) / rango;
+    const barras = pts.map((p, i) => {
+      const x = i * ancho + (ancho - barra) / 2, h = Math.max(2, Math.abs(p.nuevos) * escala);
+      const y = p.nuevos >= 0 ? cero - h : cero;
+      const dia = new Date(p.fecha + "T12:00:00").getDate();
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barra.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${p.nuevos >= 0 ? "url(#gradBarra)" : "#ff5d5d"}"/>
+        <text x="${(x + barra / 2).toFixed(1)}" y="${(p.nuevos >= 0 ? y - 6 : y + h + 13).toFixed(1)}" text-anchor="middle" fill="#f4f5f7" font-size="9.5" font-weight="700">${signo(p.nuevos)}</text>
+        <text x="${(x + barra / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="eje">${dia}</text>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Seguidores nuevos por día">
+      <defs><linearGradient id="gradBarra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a2b"/><stop offset="1" stop-color="#e0335f"/></linearGradient></defs>
+      <line x1="0" x2="${W}" y1="${cero}" y2="${cero}" stroke="#232836"/>
+      <g class="ejes" style="fill:#636a7a;font-size:10px">${barras}</g></svg>
+      ${pts.length < 2 ? `<div class="vacio" style="padding:8px 0 0">Mañana ya tendrás dos días para comparar.</div>` : ""}`;
+  }
+
+  function pintarEmbudo(d) {
+    const pasos = d.embudoMes ?? [];
+    const primero = pasos[0]?.n ?? 0;
+    const recurso = paso(d, "recibieron el recurso");
+    const max = Math.max(1, ...pasos.map((p) => p.n));
+    const totalEstados = (d.embudo ?? []).reduce((t, e) => t + e.n, 0);
+
+    document.getElementById("v-embudo").innerHTML = `
+      <div class="titulo" style="margin-top:4px"><h2>De comentario a venta</h2><small>este mes</small></div>
+      ${primero ? `<p class="resumen">De <b>${num(primero)}</b> personas que comentaron, <b>${num(recurso)}</b> ya recibieron el recurso
+        (<b>${Math.round((recurso / primero) * 100)}%</b>)${paso(d, "ventas") ? ` y <b>${num(paso(d, "ventas"))}</b> compraron` : ""}.</p>` : ""}
+      <div class="tarjeta">${pasos.length && primero ? pasos.map((p, i) => `
+        ${i ? `<div class="flecha">↓ ${p.conversion === null ? `<span class="chip">sin datos aún</span>` : `<span class="chip ${p.conversion >= 50 ? "verde" : p.conversion > 0 ? "naranja" : ""}">${p.conversion}% siguió</span>`}</div>` : ""}
+        <div class="paso ${p.n ? "" : "cero"}">
+          <span class="nombre">${esc(p.paso)}</span><span class="n">${num(p.n)}</span>
+          <div class="pista"><i style="width:${p.n ? Math.max(2, (p.n / max) * 100) : 0}%"></i></div>
+        </div>`).join("")
+        : vacio("embudo", "Todavía no hay movimiento este mes", "Cuando alguien comente una palabra clave, aquí verás todo su camino hasta la venta.")}</div>
+      ${pasos.length && primero && !paso(d, "llamadas agendadas") ? `<p class="resumen" style="margin-top:12px;font-size:13px">Las llamadas y ventas se llenan cuando las registras en Telegram con /llamada y /venta.</p>` : ""}
+
+      <div class="titulo"><h2>Dónde está cada persona</h2><small>${num(totalEstados)} en total</small></div>
+      <div class="tarjeta">${totalEstados ? `
+        <div class="apilada">${d.embudo.map((e, i) => `<i style="flex:${e.n};background:${COLORES_ESTADO[i % COLORES_ESTADO.length]}" title="${esc(e.etiqueta)}"></i>`).join("")}</div>
+        <div class="leyenda">${d.embudo.map((e, i) => `<div><span class="c" style="background:${COLORES_ESTADO[i % COLORES_ESTADO.length]}"></span>
+          <span class="t">${esc(e.etiqueta)}</span><b>${num(e.n)}</b></div>`).join("")}</div>`
+        : vacio("personas", "Todavía nadie", "Aquí verás en qué paso va cada persona que escribió.")}</div>`;
+  }
+
+  function pintarPersonas(d) {
+    if (!d) return;
+    const calientes = d.calientes ?? [];
+    document.getElementById("p-calientes").innerHTML = `
+      <div class="titulo" style="margin-top:4px"><h2>Prospectos calientes</h2><small>${calientes.length ? `${calientes.length} con interés` : ""}</small></div>
+      <div class="tarjeta">${calientes.length ? `<div class="lista">${calientes.map(filaCaliente).join("")}</div>`
+        : vacio("fuego", "Aún no hay prospectos calientes", "Aparecen cuando alguien comenta varias veces, abre el recurso o pregunta por mentoría.")}</div>`;
+
+    const todas = d.personas ?? [];
+    const lista = busqueda ? todas.filter((p) => `${p.usuario} ${p.nombre ?? ""}`.toLowerCase().includes(busqueda)) : todas;
+    document.getElementById("p-total").textContent = `${num(todas.length)} recientes`;
+    document.getElementById("p-lista").innerHTML = lista.length ? lista.map((p) => `
+      <div class="fila"><div class="avatar">${esc(iniciales(p.usuario))}</div>
+        <div class="cuerpo"><div class="quien">@${esc(p.usuario)}</div><div class="det">${esc(p.estado)}${p.nombre ? " · " + esc(p.nombre) : ""}</div></div>
+        <div class="derecha">${p.siguiendo ? `<span class="chip verde">te sigue</span>` : ""}<span class="hace">${p.cuando ? hace(p.cuando) : ""}</span></div></div>`).join("")
+      : busqueda ? `<div class="vacio">Nadie coincide con “${esc(busqueda)}”.</div>`
+      : vacio("personas", "Todavía nadie", "Aquí aparece cada persona que el agente atiende.");
+
+    const act = d.actividad ?? [];
+    document.getElementById("p-actividad").innerHTML = `
+      <div class="titulo"><h2>Lo último que pasó</h2><small>en vivo</small></div>
+      <div class="tarjeta">${act.length ? act.map((a) => `
+        <div class="evento"><span class="hora">${hora(a.hora)}</span>
+          <div><span class="quien" style="font-weight:640">@${esc(a.quien)}</span> <span style="color:var(--suave)">${esc(a.que)}</span>
+            ${a.estado === "error" ? ` <span class="chip rojo">error</span>` : ""}
+            ${a.texto ? `<div class="txt">“${esc(a.texto)}”</div>` : ""}</div></div>`).join("")
+        : vacio("reloj", "Sin actividad todavía", "Aquí verás cada comentario y mensaje apenas llegue.")}</div>`;
+  }
+
+  function pintarCostos(d) {
+    const k = d.costos ?? {}, v = d.ventas ?? {};
+    const gastoMes = d.mes?.gastoIA ?? 0, tope = d.mes?.topeIA ?? 0;
+    const pctTope = tope ? Math.min(100, (gastoMes / tope) * 100) : 0;
+    const tareas = k.porTarea ?? [];
+    const maxTarea = Math.max(0.0001, ...tareas.map((t) => t.costo));
+    const ultimas = v.ultimas ?? [];
+
+    document.getElementById("v-costos").innerHTML = `
+      <div class="titulo" style="margin-top:4px"><h2>¿Vale la pena?</h2><small>este mes</small></div>
+      <div class="kpis cuatro">
+        <div class="kpi"><b>${k.retorno ? num(k.retorno) + "x" : "—"}</b><span class="eti">Retorno</span><span class="sub">${k.retorno ? "lo que ganas por cada $1" : "aparece con la primera venta"}</span></div>
+        <div class="kpi"><b>${usd(v.ingresosMes ?? 0)}</b><span class="eti">Ingresos (USD)</span><span class="sub">${num(v.mes ?? 0)} ventas</span></div>
+        <div class="kpi"><b>${usd(k.totalMes ?? 0)}</b><span class="eti">Costo del agente</span><span class="sub">IA ${usd(k.iaMes ?? 0)} + fijos ${usd(k.fijosMes ?? 0)}</span></div>
+        <div class="kpi"><b>${k.porSeguidor === null || k.porSeguidor === undefined ? "—" : usd(k.porSeguidor)}</b><span class="eti">Costo por seguidor</span><span class="sub">por recurso ${k.porRecurso == null ? "—" : usd(k.porRecurso)}</span></div>
+      </div>
+
+      <div class="rejilla dos">
+        <div>
+          <div class="titulo"><h2>Inteligencia artificial</h2><small>${num(k.tokensMes ?? 0)} tokens</small></div>
+          <div class="tarjeta">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+              <span><b style="font-size:24px;font-weight:720;letter-spacing:-.02em">${usd(gastoMes)}</b> <span style="color:var(--suave);font-size:13px">de ${usd(tope)} al mes</span></span>
+              <span class="chip">${usd(d.hoy?.gastoIA ?? 0)} hoy</span></div>
+            <div class="barra"><i style="width:${pctTope}%"></i></div>
+            <div style="color:var(--suave);font-size:12.5px;margin:8px 0 6px">Va en el ${pctTope < 1 ? "menos del 1" : Math.round(pctTope)}% del tope. Si llega al tope, el agente deja de usar IA.</div>
+            ${tareas.length ? tareas.map((t) => `<div class="tarea"><span>${esc(nombreTarea(t.tarea))}</span><span>${usd(t.costo)}</span>
+              <div class="barra"><i style="width:${(t.costo / maxTarea) * 100}%"></i></div></div>`).join("") : ""}
+          </div>
+        </div>
+        <div>
+          <div class="titulo"><h2>Últimas ventas</h2></div>
+          <div class="tarjeta">${ultimas.length ? `<div class="lista">${ultimas.map((s) => `
+            <div class="fila"><div class="avatar fuego">${esc(iniciales(s.usuario))}</div>
+              <div class="cuerpo"><div class="quien">@${esc(s.usuario)}</div><div class="det">${num(s.horas)} h de mentoría</div></div>
+              <div class="derecha"><b>${usd(s.valor)}</b><span class="hace">${hace(s.fecha)}</span></div></div>`).join("")}</div>`
+            : vacio("venta", "Tu primera venta aparecerá aquí", "Regístrala en Telegram con /venta y el panel calcula solo el retorno.")}</div>
+        </div>
+      </div>`;
+  }
+
+  // ─── Carga cada 10 segundos ───
+  async function cargar() {
+    if (!clave) return pedirClave();
+    try {
+      const r = await fetch(URL_DATOS, { headers: { "x-panel-key": clave }, cache: "no-store" });
+      if (r.status === 401) { try { localStorage.removeItem("panelClave"); } catch (_) {} clave = ""; datos = null; return pedirClave("Esa clave no es válida."); }
+      if (!r.ok) throw new Error(`error ${r.status}`);
+      datos = await r.json(); ultimaCarga = Date.now(); fallo = false;
+      pintar(datos);
+    } catch (e) {
+      fallo = true;
+      if (datos) pintar(datos);
+      else app.innerHTML = `<div class="cargando">No se pudo cargar el panel (${esc(e.message)}).<br>Reintentando…</div>`;
+    }
+  }
+  cargar();
+  setInterval(() => { if (clave && !document.hidden) cargar(); }, 10000);
+  setInterval(pintarPie, 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && clave && Date.now() - ultimaCarga > 5000) cargar(); });
+</script>
+</body>
+</html>
