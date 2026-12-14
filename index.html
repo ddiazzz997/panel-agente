@@ -134,7 +134,7 @@
   .heroe .grande { font: 750 62px/0.95 var(--titulo); letter-spacing: -0.055em; margin: 14px 0 6px; color: #fff; }
   .heroe .grande small { font: 650 18px/1 var(--titulo); letter-spacing: -0.02em; margin-left: 6px; }
   .heroe .nota { font-size: 13.5px; color: var(--suave); }
-  .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; }
+  .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
   .mini div { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); border-radius: 16px; padding: 10px 12px; }
   .mini b { display: block; font: 700 22px/1.1 var(--titulo); letter-spacing: -0.035em; }
   .mini div > span { font-size: 11px; color: var(--suave); white-space: nowrap; }
@@ -293,6 +293,30 @@
   @keyframes crecerIzq { from { transform: scaleX(0); transform-origin: 0 50%; } to { transform: scaleX(1); transform-origin: 0 50%; } }
   @keyframes crecerY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
+
+  /* ─── Estilo elegido (B): letra fina, menos color, vidrio más transparente ─── */
+  body.tipo-fina .portada h1 { font-weight: 650; letter-spacing: -0.05em; }
+  body.tipo-fina .heroe .dia, body.tipo-fina .eti-g { font: 600 10.5px/1 var(--cuerpo); text-transform: uppercase; letter-spacing: .14em; color: var(--suave); }
+  body.tipo-fina .heroe .grande { font-weight: 650; letter-spacing: -0.05em; }
+  body.tipo-fina .heroe .grande small { font-weight: 550; }
+  body.tipo-fina .kpi b, body.tipo-fina .num-g, body.tipo-fina .mini b { font-weight: 620; letter-spacing: -0.04em; }
+  body.tipo-fina .kpi .eti { font: 500 13px/1.3 var(--cuerpo); letter-spacing: -0.005em; color: #dcdde3; }
+  body.tipo-fina .titulo h2 { font-weight: 600; font-size: 17.5px; }
+  body.tipo-fina .titulo small { text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; font-weight: 600; }
+  body.tipo-fina .mini div > span { text-transform: uppercase; letter-spacing: .08em; font-size: 9px; font-weight: 600; }
+  body.tipo-fina .cuerpo .quien { font-weight: 560; }
+  body.menos-color .fondo .l1 { background: radial-gradient(circle, rgba(193,53,132,.34) 0%, rgba(131,58,180,.3) 30%, rgba(131,58,180,0) 66%); }
+  body.menos-color .fondo .l2 { background: radial-gradient(circle, rgba(225,48,108,.18) 0%, rgba(225,48,108,0) 66%); }
+  body.menos-color .fondo .l3 { background: radial-gradient(circle, rgba(193,53,132,.13) 0%, rgba(131,58,180,.06) 40%, rgba(131,58,180,0) 66%); }
+  body.menos-color .fondo .l4 { background: radial-gradient(circle, rgba(245,96,64,.12) 0%, rgba(245,96,64,0) 66%); }
+  body.menos-color .fondo .l5 { background: radial-gradient(circle, rgba(252,175,69,.08) 0%, rgba(252,175,69,0) 66%); }
+  body.menos-color .vidrio { backdrop-filter: blur(30px) saturate(115%); -webkit-backdrop-filter: blur(30px) saturate(115%); }
+  body.vidrio-claro .vidrio { background: linear-gradient(135deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.01) 45%, rgba(255,255,255,.02) 100%), rgba(14,13,18,.14);
+                              backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
+  body.vidrio-claro .fondo .l1 { background: radial-gradient(circle, rgba(193,53,132,.42) 0%, rgba(131,58,180,.36) 30%, rgba(131,58,180,0) 66%); }
+  body.vidrio-claro .fondo .l2 { background: radial-gradient(circle, rgba(225,48,108,.24) 0%, rgba(225,48,108,0) 66%); }
+  body.vidrio-claro .vidrio::before { background: linear-gradient(150deg, rgba(255,255,255,.22), rgba(255,255,255,.05) 30%, rgba(255,255,255,0) 55%, rgba(255,255,255,.07)); }
+  body.vidrio-claro .mini div { background: rgba(0,0,0,.18); }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -326,6 +350,8 @@
   const VISTAS = [["inicio", "Inicio"], ["embudo", "Embudo"], ["personas", "Personas"], ["costos", "Costos"]];
   const PASO = 95; // ms entre un elemento y el siguiente al aparecer
   const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Estilo elegido por Daniel (opción B): letra fina, menos color en el fondo y vidrio más transparente.
+  document.body.classList.add("tipo-fina", "menos-color", "vidrio-claro");
 
   // La clave viaja en el "#" del enlace (nunca llega a ningún servidor) y se recuerda en este dispositivo.
   function leerClave() {
