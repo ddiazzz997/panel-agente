@@ -452,6 +452,24 @@
   .analizar { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; border: 1px solid var(--linea); }
   .analizar:disabled { opacity: .55; }
   .propuesta button:focus-visible, .analizar:focus-visible { outline: 2px solid var(--ig-rosa); outline-offset: 2px; }
+  /* ─── Tu auxiliar ─── */
+  .aux-tarjeta .fila-aux { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
+  .aux-tarjeta .grande b { display: block; font: 700 34px/1 var(--titulo); letter-spacing: -0.045em; }
+  .aux-tarjeta .grande span { display: block; font-size: 12.5px; color: var(--suave); margin-top: 4px; }
+  .aux-tarjeta p { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--suave); }
+  .aux-pista { margin-top: 12px; display: grid; gap: 8px; }
+  .aux-pista div { font-size: 12px; color: var(--suave); }
+  .aux-pista .barra { margin-top: 5px; }
+  .aux-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+  .aux-acciones .analizar { margin: 0; }
+  .solo { min-height: 38px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--linea); background: rgba(255,255,255,.05); color: var(--suave); font: 650 13px/1 var(--titulo); cursor: pointer; }
+  .solo[aria-pressed="true"] { color: var(--verde); border-color: rgba(61,220,132,.5); background: rgba(61,220,132,.1); }
+  .solo:disabled { opacity: .45; cursor: not-allowed; }
+  .solo:focus-visible { outline: 2px solid var(--ig-rosa); outline-offset: 2px; }
+  .aux { max-width: 100%; font-size: 12px; line-height: 1.45; text-align: right; color: var(--tenue); }
+  .aux.ok { color: var(--verde); }
+  .aux.no { color: #ffb37a; }
+  .aux b { color: var(--texto); font-weight: 500; }
   .aviso-error { color: var(--rojo); font-size: 13px; margin: 0 4px 10px; }
 </style>
 </head>
@@ -1038,8 +1056,12 @@
           <label for="porque-${esc(id)}">¿Por qué? <span style="font-weight:400;color:var(--tenue)">(opcional)</span></label>
           <textarea id="porque-${esc(id)}" data-campo="porque">${esc(m.calificacion?.comentario ?? "")}</textarea>
           <div class="acciones"><button class="cancelar" data-cancelar>Cancelar</button><button class="guardar" data-guardar="${esc(id)}">Guardar</button></div></div>` : "";
+      const ax = m.auxiliar;
+      const opina = !ax || formMala === id ? "" : !cal ? `<div class="aux">tu auxiliar ya opinó · califica para ver</div>`
+        : ax.calificacion === cal ? `<div class="aux ok">tu auxiliar pensó lo mismo</div>`
+        : `<div class="aux no">tu auxiliar la vio ${ax.calificacion === "buena" ? "buena" : "mala"}${ax.mejor_texto ? `: “<b>${esc(ax.mejor_texto)}</b>”` : ""}${ax.porque ? `<br>${esc(ax.porque)}` : ""}</div>`;
       return `${sep}<div class="msg agente${cal === "mala" ? " mala" : ""}"><div class="b">${esc(m.texto)}</div>
-        <div class="meta">${m.paso ? `<span>${esc(nombrePaso(m.paso))}</span>·` : ""}<span>${m.en ? hora(m.en) : ""}</span>${botones}</div>${nota}${form}</div>`;
+        <div class="meta">${m.paso ? `<span>${esc(nombrePaso(m.paso))}</span>·` : ""}<span>${m.en ? hora(m.en) : ""}</span>${botones}</div>${nota}${opina}${form}</div>`;
     }).join("");
     const falta = sinCalificar(c);
     return `
@@ -1151,6 +1173,7 @@
     const apr = t.closest("[data-aprobar]"); if (apr) { decidirPropuesta(Number(apr.dataset.aprobar), true); return true; }
     const des = t.closest("[data-descartar]"); if (des) { decidirPropuesta(Number(des.dataset.descartar), false); return true; }
     if (t.closest("[data-analizar]")) { analizarAhora(); return true; }
+    if (t.closest("[data-solo]")) { cambiarSolo(); return true; }
     const ap = t.closest("[data-aplicar]"); if (ap) { aplicarRegla(Number(ap.dataset.aplicar)); return true; }
     const rg = t.closest("[data-regla]");
     if (rg) { const r = ventas.reglas.find((x) => x.id === Number(rg.dataset.regla)); if (r) cambiarRegla(r.id, !r.activa); return true; }
@@ -1293,14 +1316,42 @@
     try { await postVentas({ regla: { id, activa } }); }
     catch (_) { r.activa = antes; avisoVentas = "No se pudo cambiar la regla. Inténtalo otra vez."; pintarVentas(true); }
   }
+  // Tu auxiliar: califica en silencio como tú; cuando coincide contigo casi siempre, puede afinar solo.
+  function htmlAuxiliar(pend) {
+    const a = ventas?.auxiliar ?? {};
+    const min = a.minimo ?? 30, pct = a.pct ?? 90, n = a.comparadas ?? 0;
+    return `<div class="titulo rev"><h2>Tu auxiliar</h2><small>${a.afina_solo ? "afina solo" : "aprendiendo de ti"}</small></div>
+      <div class="tarjeta vidrio rev aux-tarjeta">
+        <div class="fila-aux"><div class="grande"><b>${a.acierto == null ? "—" : a.acierto + "%"}</b><span>${n ? `coincide contigo en ${num(a.coincidencias)} de ${num(n)} respuestas` : "todavía no hay con qué compararlo"}</span></div>
+          <div class="icono m-flota" style="--c:#b36ae0">${ic("chispa")}</div></div>
+        <p>Califica en silencio cada respuesta del agente como lo harías tú. Cuando tú también la calificas, se comparan. Con las que funcionan bien te propone cómo arreglar las que no.</p>
+        ${a.afina_solo ? "" : `<div class="aux-pista">
+          <div>Respuestas comparadas: ${num(Math.min(n, min))} de ${num(min)}<div class="barra"><i style="width:${Math.min(100, (n / min) * 100)}%"></i></div></div>
+          <div>Acierto: ${a.acierto == null ? "—" : a.acierto + "%"} de ${pct}%<div class="barra"><i style="width:${Math.min(100, ((a.acierto ?? 0) / pct) * 100)}%"></i></div></div></div>`}
+        <div class="aux-acciones">
+          <button class="solo" data-solo aria-pressed="${!!a.afina_solo}" ${a.afina_solo || a.listo ? "" : "disabled"}>${a.afina_solo ? "Afina solo: prendido" : "Afina solo"}</button>
+          <button class="analizar" data-analizar ${analizando ? "disabled" : ""}>${ic("chispa")}${analizando ? "Revisando…" : `Revisar ahora${pend ? ` (${num(pend)} tuya${pend === 1 ? "" : "s"})` : ""}`}</button>
+        </div>
+        <p style="font-size:12px;margin-top:10px">${a.afina_solo ? "Aplica solo las reglas que descubre. Te avisa por Telegram y puedes apagar cualquiera abajo."
+          : a.listo ? "Ya juzga como tú: puedes dejarlo afinar solo."
+          : `Se desbloquea cuando coincida contigo el ${pct}% en al menos ${min} respuestas. Mientras tanto te propone y tú decides.`}</p>
+      </div>`;
+  }
+  async function cambiarSolo() {
+    const a = ventas?.auxiliar; if (!a) return;
+    const prender = !a.afina_solo;
+    if (prender && !confirm("¿Dejar que tu auxiliar aplique solo las reglas que descubra? Te avisará y podrás apagarlas cuando quieras.")) return;
+    a.afina_solo = prender; avisoVentas = ""; pintarVentas(true);
+    try { await postVentas({ afina_solo: prender }); }
+    catch (e) { a.afina_solo = !prender; avisoVentas = e.message; pintarVentas(true); }
+  }
   function htmlReglas() {
     const todas = ventas?.reglas ?? [];
     const prop = todas.filter((r) => r.estado === "propuesta");
     const rs = todas.filter((r) => r.estado !== "propuesta").sort((a, b) => Number(b.activa) - Number(a.activa));
     const pend = ventas?.por_analizar ?? 0;
     const activas = rs.filter((r) => r.activa).length;
-    return `${avisoVentas && !abierta ? `<p class="aviso-error" role="alert" style="margin-top:20px">${esc(avisoVentas)}</p>` : ""}<div class="titulo rev"><h2>Lo que aprendió de ti</h2><small>${rs.length ? `${num(activas)} regla${activas === 1 ? "" : "s"} activa${activas === 1 ? "" : "s"}` : ""}</small></div>
-      ${pend ? `<button class="analizar rev" data-analizar ${analizando ? "disabled" : ""}>${ic("chispa")}${analizando ? "Analizando…" : `Analizar ${num(pend)} respuesta${pend === 1 ? "" : "s"} tuya${pend === 1 ? "" : "s"} ahora`}</button>` : ""}
+    return `${avisoVentas && !abierta ? `<p class="aviso-error" role="alert" style="margin-top:20px">${esc(avisoVentas)}</p>` : ""}${htmlAuxiliar(pend)}<div class="titulo rev"><h2>Lo que aprendió de ti</h2><small>${rs.length ? `${num(activas)} regla${activas === 1 ? "" : "s"} activa${activas === 1 ? "" : "s"}` : ""}</small></div>
       ${prop.length ? `<div class="propuestas rev">${prop.map((r) => `<div class="propuesta"><span>Te propone tu auxiliar</span><p>${esc(r.texto)}</p>
         ${r.porque ? `<small>${esc(r.porque)}</small>` : ""}
         <div class="acciones"><button class="si" data-aprobar="${r.id}">Aprobar</button><button class="no" data-descartar="${r.id}">Descartar</button></div></div>`).join("")}</div>` : ""}
