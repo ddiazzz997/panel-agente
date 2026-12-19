@@ -320,6 +320,55 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
+
+  /* ─── Ventas ─── */
+  .kpis.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpis.tres .kpi { padding: 13px 12px 12px; }
+  .kpis.tres .kpi b { font-size: 26px; }
+  button.fila { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  button.fila:hover, button.fila:active { background: rgba(255,255,255,.045); }
+  button.fila:focus-visible, .volver:focus-visible, .califica button:focus-visible, .selector button:focus-visible { outline: 2px solid var(--ig-rosa); outline-offset: 2px; }
+  .volver { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--linea); background: rgba(255,255,255,.06); color: var(--texto);
+            padding: 0 16px 0 10px; min-height: 40px; border-radius: 999px; font: 600 13.5px/1 var(--titulo); cursor: pointer; margin: 0 0 14px;
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .volver svg { width: 18px; height: 18px; }
+  .cab-chat { display: flex; align-items: center; gap: 12px; }
+  .cab-chat .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+  .ficha { display: grid; gap: 9px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linea); }
+  .ficha div { display: flex; gap: 12px; font-size: 13.5px; line-height: 1.4; }
+  .ficha span { color: var(--suave); flex: none; width: 96px; }
+  .ficha b { font-weight: 500; overflow-wrap: anywhere; }
+  .ficha small { color: var(--tenue); font-size: 11.5px; }
+  .chat { display: flex; flex-direction: column; gap: 8px; }
+  .dia-chat { align-self: center; font: 600 11px/1 var(--titulo); color: var(--tenue); text-transform: uppercase; letter-spacing: .08em; margin: 10px 0 4px; }
+  .msg { max-width: min(84%, 520px); display: flex; flex-direction: column; gap: 5px; }
+  .msg.persona { align-self: flex-start; }
+  .msg.agente { align-self: flex-end; align-items: flex-end; }
+  .msg .b { padding: 9px 13px; border-radius: 19px; font-size: 14.5px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.persona .b { background: rgba(255,255,255,.085); border-bottom-left-radius: 6px; }
+  .msg.agente .b { background: linear-gradient(135deg, rgba(131,58,180,.62), rgba(225,48,108,.55)); color: #fff; border-bottom-right-radius: 6px; }
+  .msg.agente.mala .b { box-shadow: 0 0 0 1px rgba(255,93,108,.6); }
+  .msg .meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--tenue); }
+  .califica { display: inline-flex; gap: 4px; }
+  .califica button { width: 44px; height: 34px; display: grid; place-items: center; border-radius: 999px; border: 1px solid var(--linea);
+                     background: rgba(255,255,255,.04); color: var(--tenue); cursor: pointer; transition: color .25s, background .25s, border-color .25s, transform .3s var(--ease); }
+  .califica button svg { width: 16px; height: 16px; }
+  .califica button:active { transform: scale(.92); }
+  .califica .bien[aria-pressed="true"] { color: var(--verde); border-color: rgba(61,220,132,.45); background: rgba(61,220,132,.1); }
+  .califica .mal[aria-pressed="true"] { color: var(--rojo); border-color: rgba(255,93,108,.5); background: rgba(255,93,108,.1); }
+  .mejor { max-width: 100%; font-size: 12.5px; line-height: 1.45; color: var(--suave); text-align: right; }
+  .mejor b { color: var(--texto); font-weight: 500; }
+  .form-mala { width: min(330px, 78vw); display: flex; flex-direction: column; gap: 7px; padding: 13px; border-radius: 18px; text-align: left;
+               background: rgba(0,0,0,.32); border: 1px solid var(--linea2); animation: aparecer .5s var(--ease) both; }
+  .form-mala label { font: 600 12.5px/1.3 var(--titulo); color: var(--suave); }
+  .form-mala textarea { width: 100%; min-height: 64px; resize: vertical; border-radius: 12px; border: 1px solid var(--linea); background: rgba(255,255,255,.05);
+                        color: var(--texto); font: 16px/1.4 var(--cuerpo); padding: 9px 11px; outline: none; }
+  .form-mala textarea:focus { border-color: rgba(225,48,108,.5); }
+  .form-mala .acciones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 3px; }
+  .form-mala .acciones button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; font: 650 13.5px/1 var(--titulo); cursor: pointer; }
+  .form-mala .guardar { background: var(--grad-ig); color: #fff; }
+  .form-mala .cancelar { background: rgba(255,255,255,.08); color: var(--texto); }
+  .aviso-error { color: var(--rojo); font-size: 13px; margin: 0 4px 10px; }
 </style>
 </head>
 <body>
@@ -341,13 +390,18 @@
     <symbol id="i-grafica" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path pathLength="1" d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
     <symbol id="i-reloj" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle pathLength="1" cx="12" cy="12" r="9"/><path pathLength="1" d="M12 7v5l3 2"/></symbol>
     <symbol id="i-chispa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></symbol>
+    <symbol id="i-ventas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></symbol>
+    <symbol id="i-bien" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></symbol>
+    <symbol id="i-mal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></symbol>
+    <symbol id="i-volver" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
   </defs>
 </svg>
 
 <script>
   const URL_DATOS = "https://jbvnfejrueixqbkthpdb.supabase.co/functions/v1/panel-datos";
+  const URL_VENTAS = "https://jbvnfejrueixqbkthpdb.supabase.co/functions/v1/ventas-panel";
   const app = document.getElementById("app");
-  const VISTAS = [["inicio", "Inicio"], ["embudo", "Embudo"], ["personas", "Personas"], ["costos", "Costos"]];
+  const VISTAS = [["inicio", "Inicio"], ["embudo", "Embudo"], ["personas", "Personas"], ["ventas", "Ventas"], ["costos", "Costos"]];
   const PASO = 95; // ms entre un elemento y el siguiente al aparecer
   const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Estilo elegido por Daniel (opción B): letra fina, menos color en el fondo y vidrio más transparente.
@@ -498,6 +552,7 @@
         <div class="tarjeta vidrio rev"><div class="lista" id="p-lista"></div></div>
         <div id="p-actividad"></div>
       </section>
+      <section class="vista" id="v-ventas"></section>
       <section class="vista" id="v-costos"></section>
       <div class="pie"><span id="pie"></span> · <button id="salir">cambiar clave</button></div>`;
     app.querySelectorAll(".nav button").forEach((b) => (b.onclick = () => irA(b.dataset.v)));
@@ -506,6 +561,7 @@
     app.addEventListener("click", (e) => {
       const v = e.target.closest("[data-ir]"); if (v) irA(v.dataset.ir);
       const m = e.target.closest("[data-metrica]");
+      if (clicVentas(e)) return;
       if (m && datos) { metrica = m.dataset.metrica; const g = document.getElementById("g-alcance"); g.innerHTML = tarjetaAlcance(datos); g.querySelectorAll(".bar").forEach((b, j) => b.style.setProperty("--j", j)); g.classList.remove("cambio"); void g.offsetWidth; g.classList.add("cambio"); ultimoHtml["v-inicio"] = null; }
     });
   }
@@ -522,6 +578,7 @@
     });
     app.querySelectorAll(".vista").forEach((s) => s.classList.toggle("activa", s.id === "v-" + v));
     if (!primeraVez) window.scrollTo({ top: 0 });
+    if (v === "ventas" && cambio) cargarVentas();
     if (datos) pintarVista(v, datos);
     revelar(v);
   }
@@ -541,7 +598,7 @@
 
   function pintarVista(v, d) {
     if (animando[v]) return; // no se toca mientras aparece; al terminar se repinta
-    ({ inicio: pintarInicio, embudo: pintarEmbudo, personas: pintarPersonas, costos: pintarCostos })[v](d);
+    ({ inicio: pintarInicio, embudo: pintarEmbudo, personas: pintarPersonas, ventas: () => pintarVentas(), costos: pintarCostos })[v](d);
   }
 
   // Solo cambia el HTML si de verdad cambió (así las fotos no parpadean cada 10 s).
@@ -783,6 +840,171 @@
       </div>`);
   }
 
+  // ─── Ventas: cada conversación del agente de ventas y la calificación de sus respuestas ───
+  // Lo que Daniel califica (bien / mal + cómo lo habría dicho) lo usa el agente para aprender.
+  let ventas = null, ventasFallo = false, filtroVentas = "todas", abierta = null, formMala = null, avisoVentas = "";
+  async function cargarVentas() {
+    if (!clave) return;
+    try {
+      const r = await fetch(URL_VENTAS, { headers: { "x-panel-key": clave }, cache: "no-store" });
+      if (!r.ok) throw new Error(`error ${r.status}`);
+      ventas = await r.json(); ventasFallo = false;
+    } catch (_) { ventasFallo = true; }
+    if (datos && !animando.ventas) pintarVentas();
+  }
+  const ETIQUETA_DATO = { motivo: "Qué lo trae", problema: "Su problema", meta: "Su meta", negocio: "Negocio", pais: "País", zona: "Zona horaria",
+    correo: "Correo", elegido: "Hora elegida", via: "Llegó por", presupuesto: "Presupuesto", urgencia: "Urgencia", intentos: "Lo que ha intentado" };
+  const nombreDato = (k) => ETIQUETA_DATO[k] ?? (k.charAt(0).toUpperCase() + k.slice(1).replaceAll("_", " "));
+  const textoDato = (v) => {
+    if (v === null || v === undefined || v === "") return "";
+    if (typeof v === "boolean") return v ? "sí" : "no";
+    if (typeof v === "object") return Array.isArray(v) ? v.map(textoDato).filter(Boolean).join(", ") : "";
+    if (typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)) return fechaLarga(v);
+    return String(v);
+  };
+  const fechaLarga = (iso) => new Date(iso).toLocaleString("es-CO", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+  const diaCorto = (iso) => new Date(iso).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
+  const chipResultado = (c) => {
+    const tono = c.cerro_llamada || c.resultado === "compró" || c.resultado === "llamada hecha" ? "verde"
+      : /frío|no quiso/.test(c.resultado ?? "") ? "rojo" : c.resultado === "te la pasó a ti" ? "ig" : "";
+    return `<span class="chip ${tono}">${esc(c.resultado ?? c.estado)}</span>`;
+  };
+  const TEMP = { caliente: "caliente", tibio: "tibio", frio: "frío" };
+  const delAgente = (c) => (c.mensajes ?? []).filter((m) => m.de === "agente" && m.envio_id);
+  const nombrePaso = (p) => String(p).replaceAll("_", " ").replace(/cion\b/g, "ción").replace(/diagnostico/g, "diagnóstico").replace(/dias\b/g, "días");
+  const sinCalificar = (c) => delAgente(c).filter((m) => !m.calificacion).length;
+
+  function pintarVentas(forzar) {
+    if (!document.getElementById("v-ventas")) return;
+    if (formMala && !forzar) return; // no se repinta mientras Daniel escribe
+    if (!ventas) {
+      return poner("v-ventas", ventasFallo
+        ? vacio("ventas", "No se pudieron cargar las ventas", "Reintento solo en unos segundos.")
+        : `<div class="vacio">Cargando ventas…</div>`);
+    }
+    const cs = ventas.conversaciones ?? [];
+    const c = abierta && cs.find((x) => x.persona_id === abierta);
+    poner("v-ventas", c ? htmlConversacion(c) : htmlListaVentas(cs));
+  }
+
+  function htmlListaVentas(cs) {
+    const lista = filtroVentas === "cerraron" ? cs.filter((c) => c.cerro_llamada) : filtroVentas === "no" ? cs.filter((c) => !c.cerro_llamada) : cs;
+    const total = cs.reduce((t, c) => t + delAgente(c).length, 0);
+    const calificadas = total - cs.reduce((t, c) => t + sinCalificar(c), 0);
+    const boton = (id, t) => `<button data-filtro="${id}" aria-pressed="${filtroVentas === id}">${t}</button>`;
+    return `
+      <div class="portada rev"><h1>${titular("Tus", "ventas")}</h1><p>Cada conversación del agente de ventas. Califica sus respuestas: el agente aprende de las que cierran la llamada.</p></div>
+      <div class="kpis tres">
+        <div class="kpi vidrio rev"><div class="icono m-sube" style="--c:#3ddc84">${ic("venta")}</div><b>${contar(ventas.tasa_cierre ?? 0)}%</b><span class="eti">Cierre</span><span class="sub">${num(ventas.cerradas ?? 0)} de ${num(ventas.total ?? 0)} agendaron</span></div>
+        <div class="kpi vidrio rev"><div class="icono m-late" style="--c:#E1306C">${ic("ventas")}</div><b>${contar(ventas.total ?? 0)}</b><span class="eti">Conversaciones</span><span class="sub">con el agente</span></div>
+        <div class="kpi vidrio rev"><div class="icono m-flota" style="--c:#FCAF45">${ic("bien")}</div><b>${contar(calificadas)}</b><span class="eti">Calificadas</span><span class="sub">de ${num(total)} respuestas</span></div>
+      </div>
+      <div class="titulo rev"><h2>Conversaciones</h2><small>${lista.length ? `${num(lista.length)}` : ""}</small></div>
+      <div class="selector rev" role="group" aria-label="Filtrar conversaciones">${boton("todas", "Todas")}${boton("cerraron", "Cerraron")}${boton("no", "No cerraron")}</div>
+      <div class="tarjeta vidrio rev">${lista.length ? `<div class="lista">${lista.map((c) => {
+        const falta = sinCalificar(c);
+        const det = [TEMP[c.temperatura] ?? c.temperatura, textoDato(c.datos?.motivo)].filter(Boolean).join(" · ");
+        return `<button class="fila rf" data-abrir="${esc(c.persona_id)}">${avatar(c.username, c.cerro_llamada)}
+          <div class="cuerpo"><div class="quien">@${esc(c.username ?? "sin usuario")}</div><div class="det">${esc(det || "sin datos aún")}</div></div>
+          <div class="derecha">${chipResultado(c)}<span class="hace">${falta ? `${falta} por calificar · ` : ""}${c.actualizado_en ? hace(c.actualizado_en) : ""}</span></div></button>`;
+      }).join("")}</div>`
+        : cs.length ? `<div class="vacio">No hay conversaciones con este filtro.</div>`
+        : vacio("ventas", "Todavía no hay conversaciones de venta", "Cuando el agente de ventas hable con alguien, aquí verás el chat completo para calificarlo.", "m-flota")}</div>`;
+  }
+
+  function htmlConversacion(c) {
+    const datosP = Object.entries(c.datos ?? {}).map(([k, v]) => [k, textoDato(v)]).filter(([, v]) => v);
+    const r = c.reunion;
+    let dia = "";
+    const msgs = (c.mensajes ?? []).map((m) => {
+      const d = m.en ? diaCorto(m.en) : "";
+      const sep = d && d !== dia ? `<div class="dia-chat">${esc(d)}</div>` : "";
+      if (d) dia = d;
+      if (m.de !== "agente") return `${sep}<div class="msg persona"><div class="b">${esc(m.texto)}</div><div class="meta">${m.en ? hora(m.en) : ""}</div></div>`;
+      const cal = m.calificacion?.calificacion, id = m.envio_id;
+      const botones = id ? `<span class="califica">
+          <button class="bien" data-cal="buena" data-envio="${esc(id)}" aria-pressed="${cal === "buena"}" aria-label="Buena respuesta">${ic("bien")}</button>
+          <button class="mal" data-cal="mala" data-envio="${esc(id)}" aria-pressed="${cal === "mala"}" aria-label="Mala respuesta">${ic("mal")}</button></span>` : "";
+      const nota = cal === "mala" && (m.calificacion.mejor_texto || m.calificacion.comentario) && formMala !== id
+        ? `<div class="mejor">${m.calificacion.mejor_texto ? `Tú lo dirías: “<b>${esc(m.calificacion.mejor_texto)}</b>”` : ""}${m.calificacion.mejor_texto && m.calificacion.comentario ? "<br>" : ""}${m.calificacion.comentario ? `Por qué: ${esc(m.calificacion.comentario)}` : ""}</div>` : "";
+      const form = formMala === id ? `<div class="form-mala">
+          <label for="mejor-${esc(id)}">¿Cómo lo habrías dicho tú?</label>
+          <textarea id="mejor-${esc(id)}" data-campo="mejor">${esc(m.calificacion?.mejor_texto ?? "")}</textarea>
+          <label for="porque-${esc(id)}">¿Por qué? <span style="font-weight:400;color:var(--tenue)">(opcional)</span></label>
+          <textarea id="porque-${esc(id)}" data-campo="porque">${esc(m.calificacion?.comentario ?? "")}</textarea>
+          <div class="acciones"><button class="cancelar" data-cancelar>Cancelar</button><button class="guardar" data-guardar="${esc(id)}">Guardar</button></div></div>` : "";
+      return `${sep}<div class="msg agente${cal === "mala" ? " mala" : ""}"><div class="b">${esc(m.texto)}</div>
+        <div class="meta">${m.paso ? `<span>${esc(nombrePaso(m.paso))}</span>·` : ""}<span>${m.en ? hora(m.en) : ""}</span>${botones}</div>${nota}${form}</div>`;
+    }).join("");
+    const falta = sinCalificar(c);
+    return `
+      <button class="volver" data-volver>${ic("volver")}Ventas</button>
+      ${avisoVentas ? `<p class="aviso-error" role="alert">${esc(avisoVentas)}</p>` : ""}
+      <div class="tarjeta vidrio rev">
+        <div class="cab-chat">${avatar(c.username, true)}
+          <div class="cuerpo"><a class="quien" href="${perfil(c.username ?? "")}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">@${esc(c.username ?? "sin usuario")}</a>
+            <div class="chips">${chipResultado(c)}${c.temperatura ? `<span class="chip">${esc(TEMP[c.temperatura] ?? c.temperatura)}</span>` : ""}</div></div></div>
+        ${r || c.venta || datosP.length ? `<div class="ficha">
+          ${r?.inicio ? `<div><span>Llamada</span><b>${esc(fechaLarga(r.inicio))}${r.estado && r.estado !== "agendada" ? ` · ${esc(r.estado)}` : ""}</b></div>` : ""}
+          ${c.venta ? `<div><span>Compró</span><b>${usd(c.venta.valor_usd)}</b></div>` : ""}
+          ${datosP.map(([k, v]) => `<div><span>${esc(nombreDato(k))}</span><b>${esc(v)}</b></div>`).join("")}
+          <small>Lo que sabe el agente de esta persona. Solo lo ves tú.</small></div>` : ""}
+      </div>
+      <div class="titulo rev"><h2>La conversación</h2><small>${falta ? `${falta} por calificar` : delAgente(c).length ? "todo calificado" : ""}</small></div>
+      <div class="tarjeta vidrio rev"><div class="chat">${msgs || `<div class="vacio">Sin mensajes todavía.</div>`}</div></div>
+      <p class="resumen rev" style="margin-top:14px;font-size:13px">Califica cada respuesta del agente. Si una no te gusta, escribe cómo la habrías dicho tú: el agente aprende de eso.</p>`;
+  }
+
+  function buscarMensaje(id) {
+    for (const c of ventas?.conversaciones ?? []) for (const m of c.mensajes ?? []) if (m.envio_id === id) return m;
+    return null;
+  }
+  async function calificar(id, calificacion, mejor_texto, comentario) {
+    const m = buscarMensaje(id);
+    const antes = m?.calificacion ?? null;
+    if (m) m.calificacion = { calificacion, mejor_texto: mejor_texto || null, comentario: comentario || null };
+    formMala = null; avisoVentas = "";
+    pintarVentas(true);
+    try {
+      const r = await fetch(URL_VENTAS, { method: "POST", headers: { "x-panel-key": clave, "content-type": "application/json" },
+        body: JSON.stringify({ envio_id: id, calificacion, mejor_texto, comentario }) });
+      if (!r.ok) throw new Error();
+    } catch (_) {
+      if (m) m.calificacion = antes;
+      avisoVentas = "No se pudo guardar la calificación. Revisa la conexión e inténtalo otra vez.";
+      pintarVentas(true);
+    }
+  }
+  function verVentas(conv) {
+    abierta = conv; formMala = null; avisoVentas = "";
+    ultimoHtml["v-ventas"] = null;
+    pintarVentas(true);
+    window.scrollTo({ top: 0 });
+    revelar("ventas");
+  }
+  function clicVentas(e) {
+    const t = e.target;
+    const abrir = t.closest("[data-abrir]"); if (abrir) { verVentas(abrir.dataset.abrir); return true; }
+    if (t.closest("[data-volver]")) { verVentas(null); return true; }
+    const f = t.closest("[data-filtro]");
+    if (f) { filtroVentas = f.dataset.filtro; pintarVentas(true); return true; }
+    const cal = t.closest("[data-cal]");
+    if (cal) {
+      const id = cal.dataset.envio;
+      if (cal.dataset.cal === "buena") calificar(id, "buena");
+      else { formMala = id; avisoVentas = ""; pintarVentas(true); document.getElementById("mejor-" + id)?.focus({ preventScroll: true }); }
+      return true;
+    }
+    if (t.closest("[data-cancelar]")) { formMala = null; pintarVentas(true); return true; }
+    const g = t.closest("[data-guardar]");
+    if (g) {
+      const caja = g.closest(".form-mala");
+      calificar(g.dataset.guardar, "mala", caja.querySelector('[data-campo="mejor"]').value.trim(), caja.querySelector('[data-campo="porque"]').value.trim());
+      return true;
+    }
+    return false;
+  }
+
   // ─── Carga cada 10 segundos ───
   async function cargar() {
     if (!clave) return pedirClave();
@@ -799,7 +1021,8 @@
     }
   }
   cargar();
-  setInterval(() => { if (clave && !document.hidden) cargar(); }, 10000);
+  cargarVentas();
+  setInterval(() => { if (clave && !document.hidden) { cargar(); if (vista === "ventas") cargarVentas(); } }, 10000);
   setInterval(pintarPie, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && clave && Date.now() - ultimaCarga > 5000) cargar(); });
 </script>
