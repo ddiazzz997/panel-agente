@@ -368,6 +368,24 @@
   .form-mala .acciones button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; font: 650 13.5px/1 var(--titulo); cursor: pointer; }
   .form-mala .guardar { background: var(--grad-ig); color: #fff; }
   .form-mala .cancelar { background: rgba(255,255,255,.08); color: var(--texto); }
+  .efect { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .efect div { padding: 11px 12px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid var(--linea); min-width: 0; }
+  .efect b { display: block; font: 700 20px/1.1 var(--titulo); letter-spacing: -0.035em; }
+  .efect span { display: block; font-size: 11.5px; color: var(--suave); margin-top: 3px; }
+  .final { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .final button { min-height: 46px; border-radius: 14px; border: 1px solid var(--linea); background: rgba(255,255,255,.04); color: var(--suave);
+                  font: 650 13.5px/1.2 var(--titulo); cursor: pointer; transition: color .25s, background .25s, border-color .25s, transform .3s var(--ease); }
+  .final button:active { transform: scale(.96); }
+  .final button:focus-visible { outline: 2px solid var(--ig-rosa); outline-offset: 2px; }
+  .final .vendio[aria-pressed="true"] { color: var(--verde); border-color: rgba(61,220,132,.5); background: rgba(61,220,132,.1); }
+  .final .seguimiento[aria-pressed="true"] { color: #ff8fb0; border-color: rgba(225,48,108,.5); background: rgba(225,48,108,.12); }
+  .final .no_vendio[aria-pressed="true"] { color: var(--rojo); border-color: rgba(255,93,108,.5); background: rgba(255,93,108,.1); }
+  .nota-final { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .nota-final textarea { width: 100%; min-height: 58px; resize: vertical; border-radius: 12px; border: 1px solid var(--linea); background: rgba(255,255,255,.05);
+                         color: var(--texto); font: 16px/1.4 var(--cuerpo); padding: 9px 11px; outline: none; }
+  .nota-final textarea:focus { border-color: rgba(225,48,108,.5); }
+  .nota-final button { align-self: flex-end; min-height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: rgba(255,255,255,.08); color: var(--texto); font: 650 13px/1 var(--titulo); cursor: pointer; }
+  .guardado { font-size: 12px; color: var(--verde); align-self: flex-end; }
   .aviso-error { color: var(--rojo); font-size: 13px; margin: 0 4px 10px; }
 </style>
 </head>
@@ -865,6 +883,7 @@
   const fechaLarga = (iso) => new Date(iso).toLocaleString("es-CO", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
   const diaCorto = (iso) => new Date(iso).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
   const chipResultado = (c) => {
+    if (c.resultado_final && FINAL_CHIP[c.resultado_final]) return `<span class="chip ${FINAL_CHIP[c.resultado_final][0]}">${FINAL_CHIP[c.resultado_final][1]}</span>`;
     const tono = c.cerro_llamada || c.resultado === "compró" || c.resultado === "llamada hecha" ? "verde"
       : /frío|no quiso/.test(c.resultado ?? "") ? "rojo" : c.resultado === "te la pasó a ti" ? "ig" : "";
     return `<span class="chip ${tono}">${esc(c.resultado ?? c.estado)}</span>`;
@@ -872,11 +891,16 @@
   const TEMP = { caliente: "caliente", tibio: "tibio", frio: "frío" };
   const delAgente = (c) => (c.mensajes ?? []).filter((m) => m.de === "agente" && m.envio_id);
   const nombrePaso = (p) => String(p).replaceAll("_", " ").replace(/cion\b/g, "ción").replace(/diagnostico/g, "diagnóstico").replace(/dias\b/g, "días");
+  const FINAL = { vendio: "Vendí", seguimiento: "Seguirle", no_vendio: "No vendí" };
+  const FINAL_CHIP = { vendio: ["verde", "vendiste"], seguimiento: ["ig", "seguirle"], no_vendio: ["rojo", "no vendiste"] };
+  const tokens = (n) => (n >= 1000 ? (n / 1000).toLocaleString("es-CO", { maximumFractionDigits: n >= 10000 ? 0 : 1 }) + " mil" : num(n));
+  const duracion = (ms) => { const m = Math.round(ms / 60000); if (m < 1) return "<1 min"; return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
+  let notaGuardada = "";
   const sinCalificar = (c) => delAgente(c).filter((m) => !m.calificacion).length;
 
   function pintarVentas(forzar) {
     if (!document.getElementById("v-ventas")) return;
-    if (formMala && !forzar) return; // no se repinta mientras Daniel escribe
+    if (!forzar && (formMala || document.activeElement?.closest?.("#v-ventas textarea"))) return; // no se repinta mientras Daniel escribe
     if (!ventas) {
       return poner("v-ventas", ventasFallo
         ? vacio("ventas", "No se pudieron cargar las ventas", "Reintento solo en unos segundos.")
@@ -888,22 +912,26 @@
   }
 
   function htmlListaVentas(cs) {
-    const lista = filtroVentas === "cerraron" ? cs.filter((c) => c.cerro_llamada) : filtroVentas === "no" ? cs.filter((c) => !c.cerro_llamada) : cs;
+    const lista = filtroVentas === "cerraron" ? cs.filter((c) => c.cerro_llamada) : filtroVentas === "no" ? cs.filter((c) => !c.cerro_llamada)
+      : filtroVentas === "seguir" ? cs.filter((c) => c.resultado_final === "seguimiento") : cs;
+    const ia = ventas.ia ?? {}, res = ventas.resultados ?? {};
     const total = cs.reduce((t, c) => t + delAgente(c).length, 0);
     const calificadas = total - cs.reduce((t, c) => t + sinCalificar(c), 0);
     const boton = (id, t) => `<button data-filtro="${id}" aria-pressed="${filtroVentas === id}">${t}</button>`;
     return `
       <div class="portada rev"><h1>${titular("Tus", "ventas")}</h1><p>Cada conversación del agente de ventas. Califica sus respuestas: el agente aprende de las que cierran la llamada.</p></div>
-      <div class="kpis tres">
+      <div class="kpis cuatro">
         <div class="kpi vidrio rev"><div class="icono m-sube" style="--c:#3ddc84">${ic("venta")}</div><b>${contar(ventas.tasa_cierre ?? 0)}%</b><span class="eti">Cierre</span><span class="sub">${num(ventas.cerradas ?? 0)} de ${num(ventas.total ?? 0)} agendaron</span></div>
         <div class="kpi vidrio rev"><div class="icono m-late" style="--c:#E1306C">${ic("ventas")}</div><b>${contar(ventas.total ?? 0)}</b><span class="eti">Conversaciones</span><span class="sub">con el agente</span></div>
+        <div class="kpi vidrio rev"><div class="icono m-flota" style="--c:#b36ae0">${ic("chispa")}</div><b>${ia.por_agendada ? usd(ia.por_agendada.costo_usd) : "—"}</b><span class="eti">IA por llamada agendada</span><span class="sub">${ia.por_agendada ? `${tokens(ia.por_agendada.tokens)} tokens` : "aparece con la primera llamada"}</span></div>
         <div class="kpi vidrio rev"><div class="icono m-flota" style="--c:#FCAF45">${ic("bien")}</div><b>${contar(calificadas)}</b><span class="eti">Calificadas</span><span class="sub">de ${num(total)} respuestas</span></div>
       </div>
+      ${res.vendio || res.seguimiento || res.no_vendio ? `<p class="resumen rev" style="margin:14px 4px 0;font-size:13.5px">Después de la llamada: <b style="color:var(--verde)">${num(res.vendio)} vendiste</b> · <b style="color:#ff8fb0">${num(res.seguimiento)} por seguir</b> · <b style="color:var(--rojo)">${num(res.no_vendio)} no</b></p>` : ""}
       <div class="titulo rev"><h2>Conversaciones</h2><small>${lista.length ? `${num(lista.length)}` : ""}</small></div>
-      <div class="selector rev" role="group" aria-label="Filtrar conversaciones">${boton("todas", "Todas")}${boton("cerraron", "Cerraron")}${boton("no", "No cerraron")}</div>
+      <div class="selector rev" role="group" aria-label="Filtrar conversaciones">${boton("todas", "Todas")}${boton("cerraron", "Cerraron")}${boton("no", "No cerraron")}${boton("seguir", "Seguirle")}</div>
       <div class="tarjeta vidrio rev">${lista.length ? `<div class="lista">${lista.map((c) => {
         const falta = sinCalificar(c);
-        const det = [TEMP[c.temperatura] ?? c.temperatura, textoDato(c.datos?.motivo)].filter(Boolean).join(" · ");
+        const det = [TEMP[c.temperatura] ?? c.temperatura, c.ia?.costo_usd ? `IA ${usd(c.ia.costo_usd)}` : "", textoDato(c.datos?.motivo)].filter(Boolean).join(" · ");
         return `<button class="fila rf" data-abrir="${esc(c.persona_id)}">${avatar(c.username, c.cerro_llamada)}
           <div class="cuerpo"><div class="quien">@${esc(c.username ?? "sin usuario")}</div><div class="det">${esc(det || "sin datos aún")}</div></div>
           <div class="derecha">${chipResultado(c)}<span class="hace">${falta ? `${falta} por calificar · ` : ""}${c.actualizado_en ? hace(c.actualizado_en) : ""}</span></div></button>`;
@@ -950,11 +978,56 @@
           ${datosP.map(([k, v]) => `<div><span>${esc(nombreDato(k))}</span><b>${esc(v)}</b></div>`).join("")}
           <small>Lo que sabe el agente de esta persona. Solo lo ves tú.</small></div>` : ""}
       </div>
+      <div class="titulo rev"><h2>¿Cómo terminó?</h2><small>${c.resultado_en ? hace(c.resultado_en) : "lo marcas tú"}</small></div>
+      <div class="tarjeta vidrio rev">
+        <div class="final" role="group" aria-label="Resultado de la venta">${Object.entries(FINAL).map(([k, t]) =>
+          `<button class="${k}" data-final="${k}" aria-pressed="${c.resultado_final === k}">${t}</button>`).join("")}</div>
+        <div class="nota-final"><textarea id="nota-final" placeholder="Nota (opcional): qué compró, cuándo volver a escribirle…" aria-label="Nota del resultado">${esc(c.resultado_nota ?? "")}</textarea>
+          ${notaGuardada === c.persona_id ? `<span class="guardado" role="status">Guardado</span>` : ""}
+          <button data-guardar-nota>Guardar nota</button></div>
+      </div>
+      ${htmlEfectividad(c)}
       <div class="titulo rev"><h2>La conversación</h2><small>${falta ? `${falta} por calificar` : delAgente(c).length ? "todo calificado" : ""}</small></div>
       <div class="tarjeta vidrio rev"><div class="chat">${msgs || `<div class="vacio">Sin mensajes todavía.</div>`}</div></div>
       <p class="resumen rev" style="margin-top:14px;font-size:13px">Califica cada respuesta del agente. Si una no te gusta, escribe cómo la habrías dicho tú: el agente aprende de eso.</p>`;
   }
 
+  // Efectividad de un chat: cuánto respondió el agente, qué tan bien (según tus calificaciones), cuánto tardó y cuánto costó.
+  function htmlEfectividad(c) {
+    const ag = delAgente(c);
+    const cal = ag.filter((m) => m.calificacion);
+    const buenas = cal.filter((m) => m.calificacion.calificacion === "buena").length;
+    const tiempos = (c.mensajes ?? []).map((m) => m.en).filter(Boolean).map((t) => new Date(t).getTime());
+    const dura = tiempos.length > 1 ? Math.max(...tiempos) - Math.min(...tiempos) : 0;
+    const x = c.ia ?? {};
+    return `<div class="titulo rev"><h2>Efectividad</h2><small>${x.estimado ? "costo aproximado" : ""}</small></div>
+      <div class="tarjeta vidrio rev"><div class="efect">
+        <div><b>${cal.length ? Math.round((buenas / cal.length) * 100) + "%" : "—"}</b><span>${cal.length ? `buenas (${buenas} de ${cal.length})` : "califica para ver"}</span></div>
+        <div><b>${num(ag.length)}</b><span>respuestas ${c.cerro_llamada ? "hasta agendar" : "del agente"}</span></div>
+        <div><b>${dura ? duracion(dura) : "—"}</b><span>duró el chat</span></div>
+        <div><b>${x.tokens ? tokens(x.tokens) : "—"}</b><span>tokens</span></div>
+        <div><b>${x.costo_usd ? usd(x.costo_usd) : "—"}</b><span>costo de IA</span></div>
+        <div><b>${num(x.llamadas ?? 0)}</b><span>veces que pensó</span></div>
+      </div></div>`;
+  }
+  async function marcarFinal(pid, resultado, nota) {
+    const c = (ventas?.conversaciones ?? []).find((x) => x.persona_id === pid);
+    if (!c) return;
+    const antes = { r: c.resultado_final, n: c.resultado_nota, e: c.resultado_en };
+    c.resultado_final = resultado; c.resultado_nota = nota || null; c.resultado_en = resultado ? new Date().toISOString() : null;
+    avisoVentas = ""; notaGuardada = "";
+    pintarVentas(true);
+    try {
+      const r = await fetch(URL_VENTAS, { method: "POST", headers: { "x-panel-key": clave, "content-type": "application/json" },
+        body: JSON.stringify({ persona_id: pid, resultado, nota }) });
+      if (!r.ok) throw new Error();
+      notaGuardada = pid; pintarVentas(true);
+    } catch (_) {
+      c.resultado_final = antes.r; c.resultado_nota = antes.n; c.resultado_en = antes.e;
+      avisoVentas = "No se pudo guardar. Revisa la conexión e inténtalo otra vez.";
+      pintarVentas(true);
+    }
+  }
   function buscarMensaje(id) {
     for (const c of ventas?.conversaciones ?? []) for (const m of c.mensajes ?? []) if (m.envio_id === id) return m;
     return null;
@@ -976,7 +1049,7 @@
     }
   }
   function verVentas(conv) {
-    abierta = conv; formMala = null; avisoVentas = "";
+    abierta = conv; formMala = null; avisoVentas = ""; notaGuardada = "";
     ultimoHtml["v-ventas"] = null;
     pintarVentas(true);
     window.scrollTo({ top: 0 });
@@ -993,6 +1066,18 @@
       const id = cal.dataset.envio;
       if (cal.dataset.cal === "buena") calificar(id, "buena");
       else { formMala = id; avisoVentas = ""; pintarVentas(true); document.getElementById("mejor-" + id)?.focus({ preventScroll: true }); }
+      return true;
+    }
+    const fin = t.closest("[data-final]");
+    if (fin && abierta) {
+      const c = ventas.conversaciones.find((x) => x.persona_id === abierta);
+      const nuevo = c?.resultado_final === fin.dataset.final ? null : fin.dataset.final; // tocar de nuevo lo quita
+      marcarFinal(abierta, nuevo, document.getElementById("nota-final")?.value.trim() ?? "");
+      return true;
+    }
+    if (t.closest("[data-guardar-nota]") && abierta) {
+      const c = ventas.conversaciones.find((x) => x.persona_id === abierta);
+      marcarFinal(abierta, c?.resultado_final ?? null, document.getElementById("nota-final")?.value.trim() ?? "");
       return true;
     }
     if (t.closest("[data-cancelar]")) { formMala = null; pintarVentas(true); return true; }
