@@ -435,6 +435,23 @@
   .regla.apagada p { color: var(--tenue); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.2); }
   .interruptor { flex: none; min-height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--linea); background: rgba(255,255,255,.04); color: var(--tenue); font: 600 12px/1 var(--titulo); cursor: pointer; }
   .interruptor[aria-pressed="true"] { color: var(--verde); border-color: rgba(61,220,132,.45); background: rgba(61,220,132,.1); }
+  /* ─── Auxiliar: lo que dijiste tú vs. lo que habría dicho ─── */
+  .msg.tuyo .b { background: rgba(255,255,255,.93); color: #141218; }
+  .sombra { max-width: 100%; padding: 8px 11px; border-radius: 14px; border: 1px dashed rgba(255,255,255,.22); color: var(--suave);
+            font-size: 13px; line-height: 1.4; text-align: left; white-space: pre-wrap; }
+  .sombra span { display: block; font: 600 10.5px/1 var(--titulo); text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); margin-bottom: 5px; }
+  .propuestas { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .propuesta { padding: 13px; border-radius: 16px; background: rgba(131,58,180,.13); border: 1px solid rgba(193,53,132,.35); }
+  .propuesta > span { display: block; font: 600 11px/1 var(--titulo); text-transform: uppercase; letter-spacing: .08em; color: #d9a6ff; margin-bottom: 7px; }
+  .propuesta p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+  .propuesta small { display: block; margin-top: 6px; color: var(--suave); font-size: 12.5px; line-height: 1.4; }
+  .propuesta .acciones { display: flex; gap: 8px; margin-top: 11px; }
+  .propuesta button, .analizar { min-height: 38px; padding: 0 15px; border-radius: 999px; border: 0; font: 650 13px/1 var(--titulo); cursor: pointer; }
+  .propuesta .si { background: var(--grad-ig); color: #fff; }
+  .propuesta .no, .analizar { background: rgba(255,255,255,.08); color: var(--texto); }
+  .analizar { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; border: 1px solid var(--linea); }
+  .analizar:disabled { opacity: .55; }
+  .propuesta button:focus-visible, .analizar:focus-visible { outline: 2px solid var(--ig-rosa); outline-offset: 2px; }
   .aviso-error { color: var(--rojo); font-size: 13px; margin: 0 4px 10px; }
 </style>
 </head>
@@ -998,10 +1015,15 @@
     const datosP = Object.entries(c.datos ?? {}).map(([k, v]) => [k, textoDato(v)]).filter(([, v]) => v);
     const r = c.reunion;
     let dia = "";
-    const msgs = (c.mensajes ?? []).map((m) => {
+    // Tus respuestas reales (desde Instagram) van en su lugar, con lo que el auxiliar habría dicho encima.
+    const tuyas = (c.observaciones ?? []).map((o) => ({ de: "daniel", texto: o.respuesta_daniel, en: o.respondido_en, borrador: o.borrador }));
+    const lista = [...(c.mensajes ?? []), ...tuyas].sort((a, b) => String(a.en ?? "").localeCompare(String(b.en ?? "")));
+    const msgs = lista.map((m) => {
       const d = m.en ? diaCorto(m.en) : "";
       const sep = d && d !== dia ? `<div class="dia-chat">${esc(d)}</div>` : "";
       if (d) dia = d;
+      if (m.de === "daniel") return `${sep}<div class="msg agente tuyo">${m.borrador ? `<div class="sombra"><span>El auxiliar habría dicho</span>${esc(m.borrador)}</div>` : ""}
+        <div class="b">${esc(m.texto)}</div><div class="meta"><span>tú, desde Instagram</span>·<span>${m.en ? hora(m.en) : ""}</span></div></div>`;
       if (m.de !== "agente") return `${sep}<div class="msg persona"><div class="b">${esc(m.texto)}</div><div class="meta">${m.en ? hora(m.en) : ""}</div></div>`;
       const cal = m.calificacion?.calificacion, id = m.envio_id;
       const botones = id ? `<span class="califica">
@@ -1126,6 +1148,9 @@
     const af = t.closest("[data-afinar]"); if (af) { abrirHoja(af.dataset.afinar); return true; }
     if (t.closest("[data-cerrar-hoja]")) { cerrarHoja(); return true; }
     if (t.closest("[data-enviar-afinar]")) { enviarAfinar(); return true; }
+    const apr = t.closest("[data-aprobar]"); if (apr) { decidirPropuesta(Number(apr.dataset.aprobar), true); return true; }
+    const des = t.closest("[data-descartar]"); if (des) { decidirPropuesta(Number(des.dataset.descartar), false); return true; }
+    if (t.closest("[data-analizar]")) { analizarAhora(); return true; }
     const ap = t.closest("[data-aplicar]"); if (ap) { aplicarRegla(Number(ap.dataset.aplicar)); return true; }
     const rg = t.closest("[data-regla]");
     if (rg) { const r = ventas.reglas.find((x) => x.id === Number(rg.dataset.regla)); if (r) cambiarRegla(r.id, !r.activa); return true; }
@@ -1152,7 +1177,23 @@
   }
 
   // ─── Afinar: Daniel le habla a la entrenadora desde un mensaje y aprueba reglas ───
-  let afinando = null, pensandoAfinar = false, avisoAfinar = "";
+  let afinando = null, pensandoAfinar = false, avisoAfinar = "", analizando = false;
+  async function decidirPropuesta(id, aprobar) {
+    const r = (ventas?.reglas ?? []).find((x) => x.id === id);
+    if (!r) return;
+    const antes = { estado: r.estado, activa: r.activa };
+    if (aprobar) { r.estado = "aprobada"; r.activa = true; } else { ventas.reglas = ventas.reglas.filter((x) => x.id !== id); }
+    avisoVentas = ""; pintarVentas(true);
+    try { await postVentas({ regla: aprobar ? { id, aprobar: true } : { id, descartar: true } }); }
+    catch (_) { Object.assign(r, antes); if (!aprobar) ventas.reglas.push(r); avisoVentas = "No se pudo guardar. Inténtalo otra vez."; pintarVentas(true); }
+  }
+  async function analizarAhora() {
+    if (analizando) return;
+    analizando = true; pintarVentas(true);
+    try { await postVentas({ analizar: true }); await cargarVentas(); }
+    catch (_) { avisoVentas = "No se pudo analizar ahora. Inténtalo en un rato."; }
+    analizando = false; pintarVentas(true);
+  }
   const chatAfinar = (id) => (ventas?.afinar?.[id] ?? []);
   function abrirHoja(id) {
     afinando = id; avisoAfinar = "";
@@ -1253,14 +1294,21 @@
     catch (_) { r.activa = antes; avisoVentas = "No se pudo cambiar la regla. Inténtalo otra vez."; pintarVentas(true); }
   }
   function htmlReglas() {
-    const rs = [...(ventas?.reglas ?? [])].sort((a, b) => Number(b.activa) - Number(a.activa));
+    const todas = ventas?.reglas ?? [];
+    const prop = todas.filter((r) => r.estado === "propuesta");
+    const rs = todas.filter((r) => r.estado !== "propuesta").sort((a, b) => Number(b.activa) - Number(a.activa));
+    const pend = ventas?.por_analizar ?? 0;
     const activas = rs.filter((r) => r.activa).length;
-    return `<div class="titulo rev"><h2>Lo que aprendió de ti</h2><small>${rs.length ? `${num(activas)} regla${activas === 1 ? "" : "s"} activa${activas === 1 ? "" : "s"}` : ""}</small></div>
+    return `${avisoVentas && !abierta ? `<p class="aviso-error" role="alert" style="margin-top:20px">${esc(avisoVentas)}</p>` : ""}<div class="titulo rev"><h2>Lo que aprendió de ti</h2><small>${rs.length ? `${num(activas)} regla${activas === 1 ? "" : "s"} activa${activas === 1 ? "" : "s"}` : ""}</small></div>
+      ${pend ? `<button class="analizar rev" data-analizar ${analizando ? "disabled" : ""}>${ic("chispa")}${analizando ? "Analizando…" : `Analizar ${num(pend)} respuesta${pend === 1 ? "" : "s"} tuya${pend === 1 ? "" : "s"} ahora`}</button>` : ""}
+      ${prop.length ? `<div class="propuestas rev">${prop.map((r) => `<div class="propuesta"><span>Te propone tu auxiliar</span><p>${esc(r.texto)}</p>
+        ${r.porque ? `<small>${esc(r.porque)}</small>` : ""}
+        <div class="acciones"><button class="si" data-aprobar="${r.id}">Aprobar</button><button class="no" data-descartar="${r.id}">Descartar</button></div></div>`).join("")}</div>` : ""}
       <div class="tarjeta vidrio rev">${rs.length ? `<div class="reglas">${rs.map((r) => `
         <div class="regla rf ${r.activa ? "" : "apagada"}"><div class="cuerpo"><p>${esc(r.texto)}</p>
           <span>${r.origen === "afinar" ? "La afinaste tú" : r.origen === "observacion" ? "La aprendió mirándote" : "De una edición tuya"} · ${hace(r.creado_en)}</span></div>
           <button class="interruptor" data-regla="${r.id}" aria-pressed="${r.activa}" aria-label="${r.activa ? "Apagar" : "Prender"} esta regla">${r.activa ? "Activa" : "Apagada"}</button></div>`).join("")}</div>`
-        : vacio("afinar", "Todavía no le has enseñado reglas", "Abre una conversación y toca el botón Afinar junto a cualquier respuesta del agente.", "m-flota")}</div>`;
+        : vacio("afinar", "Todavía no le has enseñado reglas", "Toca Afinar junto a cualquier respuesta del agente, o responde tú desde Instagram y tu auxiliar aprenderá mirándote.", "m-flota")}</div>`;
   }
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && afinando) cerrarHoja(); });
 
