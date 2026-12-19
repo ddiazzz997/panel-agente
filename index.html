@@ -1297,15 +1297,19 @@
     pensandoAfinar = false;
     if (afinando === id) { pintarHoja(); document.getElementById("afinar-texto")?.focus({ preventScroll: true }); }
   }
+  let aplicando = false;
   async function aplicarRegla(chatId) {
     const c = chatAfinar(afinando).find((x) => x.id === chatId);
-    if (!c?.regla_propuesta) return;
+    if (!c?.regla_propuesta || c.regla_id || aplicando) return; // un doble toque no la guarda dos veces
+    aplicando = true;
+    document.querySelectorAll("[data-aplicar]").forEach((b) => { b.disabled = true; b.textContent = "Aplicando…"; });
     try {
       const r = await postVentas({ aplicar_regla: { texto: c.regla_propuesta, envio_id: afinando, chat_id: chatId } });
       c.regla_id = r.id;
       (ventas.reglas ??= []).unshift({ id: r.id, texto: c.regla_propuesta, activa: true, origen: "afinar", envio_id: afinando, creado_en: new Date().toISOString() });
       avisoAfinar = "";
     } catch (e) { avisoAfinar = e.message; }
+    aplicando = false;
     pintarHoja();
   }
   async function cambiarRegla(id, activa) {
